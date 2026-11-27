@@ -1,1 +1,1 @@
-# Eti-s-Craft
+# Eti-craft

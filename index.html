@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eti's Craft — AI ATS Resume Keyword Extractor & CV Tailor</title>
+  <meta name="description" content="Extract job keywords across every industry, scan your ATS match score, tailor your CV with AI, and export a clean ATS-ready PDF." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://js.paystack.co/v2/inline.js" defer></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .score-ring { transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-slide { animation: fadeSlide 0.25s ease-out forwards; }
+
+    /* Dedicated ATS-Safe Print Stylesheet */
+    #ats-print-sheet { display: none; }
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      html, body { background: #ffffff !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
+      body > *:not(#ats-print-sheet) { display: none !important; }
+      #ats-print-sheet {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        font-family: Georgia, 'Times New Roman', serif !important;
+        font-size: 10.5pt !important;
+        line-height: 1.42 !important;
+        color: #111827 !important;
+        background: #ffffff !important;
+      }
+      #ats-print-sheet h1 { font-size: 18pt !important; margin-bottom: 2pt !important; }
+      #ats-print-sheet h2 {
+        font-size: 11pt !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.06em !important;
+        border-bottom: 1px solid #374151 !important;
+        padding-bottom: 2pt !important;
+        margin-top: 10pt !important;
+        margin-bottom: 5pt !important;
+        page-break-after: avoid !important;
+      }
+      .ats-exp-item { page-break-inside: avoid !important; break-inside: avoid !important; margin-bottom: 7pt !important; }
+      #ats-print-sheet ul { margin: 3pt 0 0 14pt !important; padding: 0 !important; list-style-type: disc !important; }
+      #ats-print-sheet li { margin-bottom: 2pt !important; }
+    }
+  </style>
+</head>
+
+
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <button type="button" data-action="nav" data-view="home" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight text-slate-900">Eti's <span class="text-emerald-600">Craft</span></span>
+          <span class="hidden sm:block text-[10px] font-semibold uppercase tracking-wider text-slate-400 -mt-1">ATS AI Resume Studio</span>
+        </div>
+      </button>
+
+      <!-- Desktop Links -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60">
+        <button type="button" data-action="nav" data-view="home" class="nav-link px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Home</button>
+        <button type="button" data-action="nav" data-view="studio" class="nav-link px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">AI Studio</button>
+        <button type="button" data-action="nav" data-view="guide" class="nav-link px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">ATS Guide</button>
+        <button type="button" data-action="nav" data-view="pricing" class="nav-link px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Pricing &amp; Account</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Currency Switcher -->
+        <div class="hidden sm:flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs font-bold">
+          <button type="button" data-action="set-currency" data-currency="NGN" class="currency-btn px-2 py-1 rounded-md transition-all">₦ NGN</button>
+          <button type="button" data-action="set-currency" data-currency="USD" class="currency-btn px-2 py-1 rounded-md transition-all">$ USD</button>
+        </div>
+
+        <!-- Trial / Plan Badge -->
+        <button type="button" id="trial-badge" data-action="open-paywall" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="trial-badge-text">3 Free Trials</span>
+        </button>
+
+        <!-- Auth Button -->
+        <button type="button" id="auth-btn" data-action="open-auth" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm">
+          Sign In
+        </button>
+
+        <!-- Mobile Menu Toggle -->
+        <button type="button" id="mobile-menu-btn" data-action="toggle-mobile-menu" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Toggle Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-drawer" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2">
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-action="nav" data-view="home" class="nav-link w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Home</button>
+        <button type="button" data-action="nav" data-view="studio" class="nav-link w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">AI Studio</button>
+        <button type="button" data-action="nav" data-view="guide" class="nav-link w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">ATS Guide</button>
+        <button type="button" data-action="nav" data-view="pricing" class="nav-link w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Pricing &amp; Account</button>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+        <span class="text-xs font-semibold text-slate-500">Billing Currency:</span>
+        <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs font-bold">
+          <button type="button" data-action="set-currency" data-currency="NGN" class="currency-btn px-2.5 py-1 rounded-md">₦ NGN</button>
+          <button type="button" data-action="set-currency" data-currency="USD" class="currency-btn px-2.5 py-1 rounded-md">$ USD</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+
+<main class="flex-1">
+    <!-- VIEW 1: HOME / LANDING -->
+    <section id="view-home" class="app-view">
+      <!-- Hero -->
+      <div class="relative overflow-hidden bg-gradient-to-b from-white via-emerald-50/40 to-slate-50 border-b border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+          <div class="grid lg:grid-cols-12 gap-10 items-center">
+            <div class="lg:col-span-7 space-y-6">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800 text-xs font-bold border border-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                Built for Every Industry • Naira (₦) &amp; Dollar ($) Ready
+              </div>
+              <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+                Beat Applicant Tracking Systems &amp; <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600">Tailor Every CV in Seconds.</span>
+              </h1>
+              <p class="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
+                Stop getting filtered out by literal keyword scanners. <strong>Eti's Craft</strong> extracts critical hard skills, soft skills, and action verbs from any job post, scores your CV against it, and uses AI to weave missing terms naturally into your Summary, Skills, and Experience.
+              </p>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button type="button" data-action="start-free-studio" class="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition-all flex items-center gap-2">
+                  Launch AI CV Studio (Free Trial)
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                </button>
+                <button type="button" data-action="load-demo-and-go" class="px-5 py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm border border-slate-300 transition-all">
+                  Try Instant Sample Demo
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500 pt-2">
+                <span class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> 1st Trial Free No Card</span>
+                <span class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> Auto-Parses Raw CVs</span>
+                <span class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> Clean Single-Column ATS PDF</span>
+              </div>
+            </div>
+
+            <!-- Hero Visual Card -->
+            <div class="lg:col-span-5">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6 space-y-5">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Live ATS Match Simulation</p>
+                    <p class="text-sm font-bold text-slate-900">Before vs. After Eti's Craft AI</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold">+38% Boost</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                    <p class="text-xs font-semibold text-rose-600">Generic CV</p>
+                    <p class="text-3xl font-extrabold text-rose-700 font-mono mt-1">49%</p>
+                    <p class="text-[11px] text-rose-600 mt-1">Missing 11 core JD keywords</p>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <p class="text-xs font-semibold text-emerald-700">Tailored with Eti's Craft</p>
+                    <p class="text-3xl font-extrabold text-emerald-700 font-mono mt-1">87%</p>
+                    <p class="text-[11px] text-emerald-700 mt-1">STAR metrics + exact terms</p>
+                  </div>
+                </div>
+                <div class="space-y-2 text-xs">
+                  <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span class="font-semibold text-slate-700">1. Job Keyword Extractor</span>
+                    <span class="text-emerald-600 font-bold">Hard • Soft • Verbs</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span class="font-semibold text-slate-700">2. AI Contextual Weaver</span>
+                    <span class="text-emerald-600 font-bold">No Keyword Stuffing</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span class="font-semibold text-slate-700">3. Clean ATS PDF Print</span>
+                    <span class="text-emerald-600 font-bold">100% Parseable Text</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cross-Industry Coverage -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+        <div class="text-center max-w-2xl mx-auto space-y-2">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Built Across All Working Sectors</h2>
+          <p class="text-sm text-slate-600">Unlike tech-only scanners, Eti's Craft recognizes domain lexicons, certifications, and acronyms across 10+ industries.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">💻 Tech, Data &amp; Cloud</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">🏦 Finance, Audit &amp; Tax</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">🏥 Healthcare &amp; Clinical</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">📈 Sales &amp; Growth</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">📣 Marketing &amp; Brand</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">🚚 Supply Chain &amp; Ops</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">👥 HR &amp; People Ops</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">⚖️ Legal &amp; Compliance</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">🏗️ Engineering &amp; Energy</div>
+          <div class="p-4 bg-white rounded-xl border border-slate-200 font-semibold text-slate-800">🗂️ Admin, Exec &amp; Edu</div>
+        </div>
+      </div>
+    </section>
+
+<!-- VIEW 2: WORKSPACE STUDIO -->
+    <section id="view-studio" class="app-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <!-- Studio Top Bar -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="tab-mode1" data-action="switch-mode" data-mode="1" class="px-4 py-2.5 rounded-xl text-sm font-bold transition-all">
+            1. Job Keyword Extractor
+          </button>
+          <button type="button" id="tab-mode2" data-action="switch-mode" data-mode="2" class="px-4 py-2.5 rounded-xl text-sm font-bold transition-all">
+            2. CV Match &amp; AI Tailor Scanner
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="sector-select" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none">
+            <option value="all">Sector: Auto-Detect (All Industries)</option>
+            <option value="tech">Tech, Software &amp; Data</option>
+            <option value="finance">Finance, Banking &amp; Accounting</option>
+            <option value="healthcare">Healthcare, Nursing &amp; Clinical</option>
+            <option value="sales_marketing">Sales, Marketing &amp; Growth</option>
+            <option value="ops_hr_legal">Operations, HR, Legal &amp; Admin</option>
+          </select>
+
+          <select id="preset-select" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none">
+            <option value="">Load Sample Preset...</option>
+            <option value="product">Sample: Product / Operations Manager</option>
+            <option value="finance">Sample: Senior Financial Analyst (ICAN/ACCA)</option>
+            <option value="healthcare">Sample: Healthcare Admin / Clinical Coordinator</option>
+            <option value="tech">Sample: Full-Stack Software Engineer</option>
+          </select>
+
+          <button type="button" id="btn-clear-all" data-action="clear-inputs" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-600">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Dual Input Boxes -->
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Job Description Box -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+              <h2 class="text-sm font-bold text-slate-800">Target Job Description (JD)</h2>
+            </div>
+            <span id="jd-stats" class="text-xs font-mono text-slate-500">0 words</span>
+          </div>
+          <textarea id="jd-input" rows="11" placeholder="Paste the full job posting here (responsibilities, requirements, preferred qualifications)..." class="w-full p-4 text-sm text-slate-800 placeholder-slate-400 focus:outline-none resize-y custom-scroll leading-relaxed"></textarea>
+        </div>
+
+        <!-- Existing CV Box -->
+        <div id="cv-input-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <h2 class="text-sm font-bold text-slate-800">Your Existing CV / Resume</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-bold text-slate-700 transition-colors">
+                Upload .TXT/.MD
+                <input id="cv-file-input" type="file" accept=".txt,.md,.csv" class="hidden" />
+              </label>
+              <span id="cv-stats" class="text-xs font-mono text-slate-500">0 words</span>
+            </div>
+          </div>
+          <textarea id="cv-input" rows="11" placeholder="Paste your current CV/Resume text here. Eti's Craft will automatically extract your Contact Info, Summary, Skills, and Experience into the AI Tailor Builder below..." class="w-full p-4 text-sm text-slate-800 placeholder-slate-400 focus:outline-none resize-y custom-scroll leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <!-- Primary Action Bar -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-lg">
+        <div class="text-xs sm:text-sm text-slate-300">
+          <strong class="text-white">Smart Engine Ready:</strong> Uses weighted TF-importance, acronym matching &amp; ATS audit rules.
+          <span id="studio-quota-hint" class="ml-1 text-emerald-400 font-semibold"></span>
+        </div>
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <button type="button" id="btn-auto-parse" data-action="auto-parse-cv" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700 transition-all">
+            Parse CV into Builder
+          </button>
+          <button type="button" id="btn-run-analysis" data-action="run-analysis" class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-all shadow-md">
+            Analyze &amp; Score Now →
+          </button>
+        </div>
+      </div>
+
+
+<!-- MODE 1 PANEL: JOB KEYWORD EXTRACTOR -->
+      <div id="mode1-panel" class="space-y-6 animate-fade-slide">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Job Description Keyword Intelligence</h3>
+            <p class="text-xs text-slate-500">Extracted and ranked by hiring signal strength. Click any term to copy it.</p>
+          </div>
+          <span id="m1-counts" class="text-xs font-mono font-bold px-3 py-1.5 rounded-lg bg-slate-200/70 text-slate-700">Waiting for JD analysis...</span>
+        </div>
+
+        <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-sm font-bold text-slate-900">Hard Skills &amp; Tools</h4>
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+            </div>
+            <div id="m1-hard-skills" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-sm font-bold text-slate-900">Soft &amp; Leadership Skills</h4>
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+            </div>
+            <div id="m1-soft-skills" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-sm font-bold text-slate-900">High-Impact Action Verbs</h4>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            </div>
+            <div id="m1-action-verbs" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-sm font-bold text-slate-900">Critical Role Phrases</h4>
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            </div>
+            <div id="m1-critical-phrases" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODE 2 PANEL: CV MATCH & TAILOR SCANNER -->
+      <div id="mode2-panel" class="hidden space-y-6 animate-fade-slide">
+        <!-- Score + Breakdown + Structural Health -->
+        <div class="grid lg:grid-cols-12 gap-6">
+          <!-- Gauge Card -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col items-center justify-center text-center">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Overall ATS Match Score</p>
+            <div class="relative w-40 h-40 flex items-center justify-center">
+              <svg class="w-40 h-40 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#e2e8f0" stroke-width="10" />
+                <circle id="ats-score-circle" class="score-ring" cx="60" cy="60" r="52" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.72" stroke-dashoffset="326.72" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="ats-score-value" class="text-4xl font-extrabold font-mono text-slate-900">0%</span>
+                <span id="ats-score-label" class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mt-0.5">Not Scanned</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-3 max-w-xs">Aim for <strong class="text-emerald-700">75%+</strong> before applying. Click any red missing keyword below to insert or AI-weave it.</p>
+          </div>
+
+          <!-- 4-Pillar Weighted Breakdown -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h4 class="text-sm font-extrabold text-slate-900">Weighted Scoring Pillars</h4>
+            <div id="ats-breakdown" class="space-y-3 text-xs">
+              <p class="text-slate-400">Run a scan to inspect pillar scores.</p>
+            </div>
+          </div>
+
+          <!-- Structural ATS Audit -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+            <h4 class="text-sm font-extrabold text-slate-900">ATS Parse &amp; Recruiter Audit</h4>
+            <ul id="ats-audit-list" class="space-y-2 text-xs text-slate-600">
+              <li class="text-slate-400">Run a scan to audit measurable metrics, headings, contact info, and keyword stuffing.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Matched Green & Missing Red Keywords -->
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-extrabold text-emerald-800 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                Matched Keywords (Green)
+              </h4>
+              <span id="m2-matched-count" class="text-xs font-mono font-bold text-emerald-700">0</span>
+            </div>
+            <div id="m2-matched-chips" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-extrabold text-rose-800 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                Missing Critical Keywords (Click to AI-Insert)
+              </h4>
+              <span id="m2-missing-count" class="text-xs font-mono font-bold text-rose-700">0</span>
+            </div>
+            <div id="m2-missing-chips" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Highlighted Context Comparison -->
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Job Description Signal Map</h4>
+            <div id="m2-jd-highlight" class="text-xs text-slate-700 leading-relaxed max-h-56 overflow-y-auto custom-scroll whitespace-pre-wrap"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Your CV Highlighted Matches</h4>
+            <div id="m2-cv-highlight" class="text-xs text-slate-700 leading-relaxed max-h-56 overflow-y-auto custom-scroll whitespace-pre-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+<!-- LIVE AI CV TAILOR & BUILDER -->
+      <div id="tailor-builder" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Builder Header -->
+        <div class="px-6 py-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h3 class="text-lg font-extrabold">Live AI CV Tailor &amp; Builder</h3>
+              <span id="live-score-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-mono font-bold">Live Score: 0%</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">Edit any section or use AI tools to tailor directly to the target Job Description. Score updates live.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-save-version" data-action="save-cv-version" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold transition-all">
+              Save Draft
+            </button>
+            <button type="button" id="btn-copy-cv" data-action="copy-cv-text" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold transition-all">
+              Copy Text
+            </button>
+            <button type="button" id="btn-download-pdf" data-action="export-pdf" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-md transition-all">
+              <svg id="pdf-lock-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              Download Clean ATS PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Builder Split Grid -->
+        <div class="grid lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+          <!-- Left: Structured Editable Sections -->
+          <div class="lg:col-span-7 p-6 space-y-6">
+            <!-- Header & Contact -->
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Full Name</label>
+                <input id="b-name" type="text" placeholder="e.g., Adeola Ogunleye" class="builder-field w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Target Role Headline</label>
+                <input id="b-title" type="text" placeholder="e.g., Senior Operations Manager" class="builder-field w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Contact Line (Location • Email • Phone • LinkedIn)</label>
+                <input id="b-contact" type="text" placeholder="Lagos, Nigeria • adeola@email.com • +234 800 000 0000 • linkedin.com/in/adeola" class="builder-field w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+            </div>
+
+            <!-- AI Summary -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Professional Summary</label>
+                <button type="button" id="btn-ai-summary" data-action="ai-tailor-summary" class="px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors">
+                  ✨ AI Tailor Summary to JD
+                </button>
+              </div>
+              <textarea id="b-summary" rows="3" placeholder="Results-driven professional with..." class="builder-field w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+            </div>
+
+            <!-- Skills -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Core Skills (Comma-Separated)</label>
+                <button type="button" data-action="ai-sync-top-skills" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors">
+                  + Add Top Missing JD Skills
+                </button>
+              </div>
+              <textarea id="b-skills" rows="2" placeholder="Financial Modeling, Stakeholder Management, SQL, Process Optimization..." class="builder-field w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+              <div id="b-skills-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Experience -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Work Experience</label>
+                <button type="button" id="btn-add-exp" data-action="add-experience-role" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+                  + Add Role
+                </button>
+              </div>
+              <div id="b-experience-list" class="space-y-4"></div>
+            </div>
+
+            <!-- Education & Certifications -->
+            <div class="space-y-2">
+              <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Education &amp; Certifications (One per line)</label>
+              <textarea id="b-education" rows="3" placeholder="B.Sc. Accounting, University of Lagos (2018)&#10;Chartered Accountant (ICAN) / PMP Certified" class="builder-field w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+            </div>
+          </div>
+
+
+
+<!-- Right: Live Screen ATS Preview -->
+          <div class="lg:col-span-5 bg-slate-100/80 p-5 sm:p-6 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Live ATS Document Preview</h4>
+                <p class="text-[11px] text-slate-500">Single-column, zero-table format loved by Workday, Greenhouse &amp; Taleo.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono font-bold text-slate-600">A4 Print Ready</span>
+            </div>
+            <div id="ats-screen-preview" class="bg-white border border-slate-300 shadow-md rounded-lg p-6 text-[11px] leading-relaxed text-slate-900 font-serif flex-1 max-h-[820px] overflow-y-auto custom-scroll">
+              <!-- Live rendered resume HTML -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+<!-- VIEW 3: ATS GUIDE -->
+    <section id="view-guide" class="app-view hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div class="space-y-2">
+        <h2 class="text-3xl font-extrabold text-slate-900">How Modern ATS Algorithms Score Your CV</h2>
+        <p class="text-sm text-slate-600">Proven strategies used by top recruiters and career coaches across global and Nigerian job markets.</p>
+      </div>
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">1. Match Both Literal Terms &amp; Acronyms</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Legacy ATS tools use literal string search while newer AI screeners use semantic matching. Always include both the full phrase and its acronym at least once—for example, <strong>"Search Engine Optimization (SEO)"</strong> or <strong>"Key Performance Indicators (KPIs)"</strong>.</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">2. Use Context Over Keyword Stuffing</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Repeating a skill 15 times triggers recruiter spam flags. Place critical keywords inside your <strong>Summary</strong>, <strong>Skills</strong>, and quantified <strong>Experience bullets</strong> using the STAR formula (Action + Context + Metric).</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">3. Single-Column, Standard Section Headers</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Multi-column Canva templates, charts, and text boxes scramble ATS parsers. Eti's Craft exports strictly single-column PDFs with standard headings: <em>Professional Summary, Core Skills, Work Experience, Education</em>.</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-900 text-base">4. Quantify Results Across Any Sector</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Whether you work in Nursing, Banking, Logistics, or Software, numbers prove impact: <em>"Reduced invoice reconciliation errors by 34%"</em>, <em>"Managed ₦45M quarterly budget"</em>, or <em>"Handled 60+ patient intakes daily"</em>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PRICING & ACCOUNT -->
+    <section id="view-pricing" class="app-view hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+      <div class="text-center max-w-2xl mx-auto space-y-3">
+        <h2 class="text-3xl font-extrabold text-slate-900">Simple Pricing in Naira (₦) &amp; Dollar ($)</h2>
+        <p class="text-sm text-slate-600">Start with 3 free trials. Upgrade to Eti's Craft Pro for unlimited ATS scans, AI CV rewriting, and watermark-free PDF exports.</p>
+        <div class="inline-flex items-center bg-white border border-slate-300 rounded-xl p-1 text-xs font-bold shadow-sm">
+          <button type="button" data-action="set-currency" data-currency="NGN" class="currency-btn px-4 py-1.5 rounded-lg">Nigeria (₦ NGN)</button>
+          <button type="button" data-action="set-currency" data-currency="USD" class="currency-btn px-4 py-1.5 rounded-lg">Global ($ USD)</button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <!-- Free Starter -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-7 shadow-sm flex flex-col justify-between">
+          <div class="space-y-4">
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">Starter Trial</span>
+            <div class="text-3xl font-extrabold text-slate-900 font-mono">Free</div>
+            <p class="text-xs text-slate-500">1st trial as a guest. Sign in with Google or Email to unlock trials #2 &amp; #3.</p>
+            <ul class="space-y-2.5 text-xs text-slate-700 pt-2">
+              <li>✓ 3 Full ATS Scans &amp; AI Tailor Sessions</li>
+              <li>✓ Job Keyword Extractor across all sectors</li>
+              <li>✓ Live Score &amp; Missing Keyword Detection</li>
+              <li>✓ Trial #1 works before Sign-In</li>
+            </ul>
+          </div>
+          <button type="button" data-action="nav" data-view="studio" class="mt-6 w-full py-3 rounded-xl border border-slate-300 hover:bg-slate-50 font-bold text-sm text-slate-800">
+            Continue in Studio
+          </button>
+        </div>
+
+        <!-- Pro Monthly -->
+        <div class="bg-slate-900 text-white rounded-2xl border-2 border-emerald-500 p-7 shadow-xl flex flex-col justify-between relative">
+          <span class="absolute -top-3 right-6 px-3 py-1 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-extrabold uppercase">Most Popular</span>
+          <div class="space-y-4">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">Eti's Craft Pro</span>
+            <div>
+              <span id="pricing-pro-amount" class="text-3xl font-extrabold font-mono">₦3,500</span>
+              <span class="text-xs text-slate-400"> / month</span>
+            </div>
+            <p class="text-xs text-slate-300">Unlimited job applications, full AI CV tailoring, and unlimited clean ATS PDF exports.</p>
+            <ul class="space-y-2.5 text-xs text-slate-200 pt-2">
+              <li>✓ Unlimited JD Keyword Extractions &amp; CV Scans</li>
+              <li>✓ Unlimited AI Summary &amp; STAR Bullet Rewrites</li>
+              <li>✓ Unlimited Clean ATS PDF Downloads</li>
+              <li>✓ Save &amp; Manage Multiple Tailored CV Drafts</li>
+            </ul>
+          </div>
+          <button type="button" data-action="open-paywall" class="mt-6 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-all">
+            Subscribe with Paystack / Selar
+          </button>
+        </div>
+      </div>
+
+      <!-- Account & Saved Drafts Panel -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm max-w-4xl mx-auto space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Your Account &amp; Saved Tailored CVs</h3>
+            <p id="account-status-line" class="text-xs text-slate-500">Guest Session • 0/3 Trials Used</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-account-auth" data-action="open-auth" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Sign In / Switch</button>
+            <button type="button" id="btn-signout" data-action="sign-out" class="hidden px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Sign Out</button>
+          </div>
+        </div>
+        <div id="saved-drafts-list" class="space-y-2 text-xs text-slate-500">
+          No saved CV drafts yet. Click "Save Draft" in the AI Studio Builder.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <span>© <span id="footer-year"></span> <strong>Eti's Craft</strong>. Built for high-converting ATS resumes across every sector.</span>
+      <span>Supports Paystack (NGN/USD) &amp; Selar Subscriptions</span>
+    </div>
+  </footer>
+
+
+<!-- AUTH MODAL (Google or Email required after Trial #1) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 relative animate-fade-slide">
+      <button type="button" data-action="close-modals" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
+      <div class="space-y-1">
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Eti's Craft Account</span>
+        <h3 id="auth-modal-title" class="text-xl font-extrabold text-slate-900">Sign in to Continue</h3>
+        <p id="auth-modal-subtitle" class="text-xs text-slate-600">Sign in with Google or Email to unlock Trials #2 &amp; #3, save tailored CVs, and manage your Pro plan.</p>
+      </div>
+
+      <button type="button" data-action="google-signin" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 font-bold text-sm text-slate-800 flex items-center justify-center gap-2.5 transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+        Continue with Google
+      </button>
+
+      <div class="relative flex items-center py-1">
+        <div class="flex-grow border-t border-slate-200"></div>
+        <span class="flex-shrink mx-3 text-[11px] font-bold uppercase text-slate-400">or Email</span>
+        <div class="flex-grow border-t border-slate-200"></div>
+      </div>
+
+      <form id="email-auth-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+          <input id="auth-name" type="text" placeholder="Your name" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+          <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-all">
+          Continue with Email
+        </button>
+      </form>
+      <p class="text-[11px] text-slate-400 text-center">Production note: connect Firebase/Supabase Auth in <code class="font-mono">ETIS_CONFIG</code>.</p>
+    </div>
+  </div>
+
+  <!-- MONETIZATION / PAYSTACK & SELAR UNLOCK MODAL -->
+  <div id="paywall-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5 relative animate-fade-slide">
+      <button type="button" data-action="close-modals" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
+
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+          <span>🔒</span> Eti's Craft Pro Subscription
+        </div>
+        <h3 class="text-xl font-extrabold text-slate-900">Unlock Unlimited AI Tailoring &amp; ATS PDFs</h3>
+        <p id="paywall-reason" class="text-xs text-slate-600">Subscribe monthly to remove limits on scans, AI CV rewrites, and clean ATS PDF downloads.</p>
+      </div>
+
+      <!-- Currency & Plan Toggle -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-slate-500 uppercase">Monthly Pro Plan</p>
+          <p class="text-2xl font-extrabold font-mono text-slate-900"><span id="modal-price-display">₦3,500</span><span class="text-xs font-sans font-medium text-slate-500"> / month</span></p>
+        </div>
+        <div class="flex items-center bg-white rounded-lg p-1 border border-slate-300 text-xs font-bold">
+          <button type="button" data-action="set-currency" data-currency="NGN" class="currency-btn px-2.5 py-1 rounded-md">₦ NGN</button>
+          <button type="button" data-action="set-currency" data-currency="USD" class="currency-btn px-2.5 py-1 rounded-md">$ USD</button>
+        </div>
+      </div>
+
+      <!-- Payment Buttons -->
+      <div class="grid sm:grid-cols-2 gap-3">
+        <button type="button" data-action="pay-paystack" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2">
+          Pay via Paystack
+        </button>
+        <a id="selar-checkout-link" href="#" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 text-center">
+          Pay via Selar ↗
+        </a>
+      </div>
+
+      <!-- Unlock Code / Reference Verification -->
+      <div class="border-t border-slate-200 pt-4 space-y-2">
+        <label class="block text-xs font-bold text-slate-700">Already paid on Selar or have a Pro Access Code?</label>
+        <div class="flex gap-2">
+          <input id="unlock-code-input" type="text" placeholder="Enter receipt ref or code (demo: ETIS-PRO-2026)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <button type="button" data-action="verify-unlock-code" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+            Verify
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEYWORD AI INSERTION MODAL -->
+  <div id="keyword-ai-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative animate-fade-slide">
+      <button type="button" data-action="close-modals" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100" aria-label="Close">✕</button>
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Missing Critical Keyword</span>
+        <h3 id="kw-modal-term" class="text-xl font-extrabold text-slate-900 mt-0.5">Keyword</h3>
+        <p class="text-xs text-slate-500 mt-1">Choose how Eti's Craft should weave this keyword into your CV:</p>
+      </div>
+      <div class="space-y-2.5">
+        <button type="button" data-action="kw-insert-skills" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-all">
+          <p class="text-sm font-bold text-slate-900">1. Add to Core Skills</p>
+          <p class="text-xs text-slate-500">Appends cleanly to your Skills matrix if not already present.</p>
+        </button>
+        <button type="button" data-action="kw-weave-summary" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-all">
+          <p class="text-sm font-bold text-slate-900">2. AI-Weave into Professional Summary</p>
+          <p class="text-xs text-slate-500">Synthesizes a natural, recruiter-ready summary clause with this term.</p>
+        </button>
+        <button type="button" data-action="kw-inject-bullet" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-all">
+          <p class="text-sm font-bold text-slate-900">3. AI-Generate STAR Experience Bullet</p>
+          <p class="text-xs text-slate-500">Adds a quantified achievement bullet to your latest role using this keyword.</p>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- DEDICATED HIDDEN PRINT SHEET (Sole element printed in @media print) -->
+  <div id="ats-print-sheet" aria-hidden="true"></div>
+
+
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+     1. PRODUCTION CONFIGURATION (Replace keys/URLs before going live)
+     ============================================================================ */
+  const ETIS_CONFIG = {
+    appName: "Eti's Craft",
+    maxFreeTrials: 3,
+    guestTrialLimitBeforeAuth: 1, // Trial #1 free as guest; Sign-In required for #2 & #3
+    pricing: {
+      NGN: { symbol: '₦', monthlyAmount: 3500, paystackSubunits: 350000, label: '₦3,500' },
+      USD: { symbol: '$', monthlyAmount: 5, paystackSubunits: 500, label: '$5' }
+    },
+    // Replace with your live Paystack Public Key (pk_live_... or pk_test_...)
+    paystackPublicKey: 'pk_test_REPLACE_WITH_YOUR_PAYSTACK_PUBLIC_KEY',
+    // Replace with your Selar Subscription Product URLs
+    selarLinks: {
+      NGN: 'https://selar.co/etis-craft-pro-ngn',
+      USD: 'https://selar.co/etis-craft-pro-usd'
+    },
+    // Optional: Serverless Backend Endpoints (recommended for production security)
+    verifyEndpoint: '', // e.g. 'https://api.etiscraft.com/verify-payment'
+    aiEndpoint: '',     // e.g. 'https://api.etiscraft.com/ai-tailor'
+    demoUnlockCodes: ['ETIS-PRO-2026', 'CRAFT-UNLOCK']
+  };
+
+  const STORAGE_KEY = 'etisCraftState_v1';
+
+  const defaultState = {
+    view: 'home',
+    mode: 1, // 1 = Keyword Extractor, 2 = CV Match & AI Tailor
+    currency: 'NGN',
+    user: null, // { name, email, provider }
+    trialsUsed: 0,
+    isPro: false,
+    proRef: '',
+    sessionAnalyzed: false,
+    jdText: '',
+    cvText: '',
+    sector: 'all',
+    selectedMissingKeyword: '',
+    builder: {
+      name: '',
+      title: '',
+      contact: '',
+      summary: '',
+      skills: '',
+      experience: [
+        { role: '', company: '', dates: '', bullets: [''] }
+      ],
+      education: ''
+    },
+    savedDrafts: []
+  };
+
+  let state = loadState();
+  let lastAnalysis = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(defaultState);
+      const parsed = JSON.parse(raw);
+      return {
+        ...structuredClone(defaultState),
+        ...parsed,
+        builder: { ...structuredClone(defaultState.builder), ...(parsed.builder || {}) }
+      };
+    } catch {
+      return structuredClone(defaultState);
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch { /* ignore storage quota errors */ }
+  }
+
+  function escapeHTML(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const colors = {
+      success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+      error: 'bg-rose-900 text-rose-50 border-rose-700',
+      warning: 'bg-amber-900 text-amber-50 border-amber-700',
+      info: 'bg-slate-900 text-white border-slate-700'
+    };
+    const el = document.createElement('div');
+    el.className = `px-4 py-3 rounded-xl border text-xs font-semibold shadow-lg animate-fade-slide ${colors[type] || colors.info}`;
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => { el.remove(); }, 3800);
+  }
+
+  const SAMPLE_PRESETS = {
+    product: {
+      sector: 'ops_hr_legal',
+      jd: `Senior Product & Operations Manager\nWe are seeking a data-driven Senior Product & Operations Manager to lead cross-functional teams, optimize workflows, and scale digital service delivery.\nResponsibilities:\n- Own the product roadmap, KPI tracking, OKRs, and quarterly sprint planning.\n- Conduct stakeholder management across engineering, finance, and customer success.\n- Implement process automation, SOPs, and SLA governance to reduce operational bottlenecks.\n- Analyze funnel conversion, retention metrics, and unit economics using SQL and Excel.\nRequirements:\n- 4+ years in Product Management, Operations, or Agile delivery (Scrum/Kanban).\n- Proven track record of A/B testing, risk management, budgeting, and vendor management.\n- Strong leadership, executive communication, and problem-solving skills.`,
+      cv: `Chinedu Okafor\nLagos, Nigeria • chinedu.okafor@email.com • +234 803 555 0192 • linkedin.com/in/chineduokafor\n\nSUMMARY\nOperations specialist with 5 years of experience coordinating teams and improving service delivery across fintech and logistics.\n\nSKILLS\nProject Management, Excel, Team Leadership, Customer Support, Process Improvement, Communication\n\nWORK EXPERIENCE\nOperations Lead | PayBridge Services | 2022 - Present\n- Managed daily settlement operations and coordinated across support and engineering teams.\n- Built weekly reporting dashboards in Excel and improved turnaround time by 28%.\n- Trained 14 operations associates on customer escalation workflows.\n\nOperations Coordinator | SwiftLogistics | 2019 - 2022\n- Oversaw vendor contracts and tracked delivery performance metrics across 4 regional hubs.\n\nEDUCATION\nB.Sc. Economics, University of Nigeria, Nsukka (2018)`
+    },
+    finance: {
+      sector: 'finance',
+      jd: `Senior Financial Analyst\nResponsibilities:\n- Lead financial modeling, DCF valuation, budgeting, and variance analysis across business units.\n- Prepare monthly management accounts, P&L statements, cash flow forecasting, and IFRS/GAAP compliance reports.\n- Partner with treasury on FX risk management, working capital optimization, and audit readiness.\nRequirements:\n- B.Sc. in Finance or Accounting; ICAN, ACCA, or CFA strongly preferred.\n- Advanced Excel, Power BI, SQL, and ERP (SAP/QuickBooks) proficiency.\n- Strong analytical rigor, stakeholder communication, and attention to detail.`,
+      cv: `Amina Bello\nAbuja, Nigeria • amina.bello@email.com • +234 809 222 1188\n\nSUMMARY\nDetail-oriented accountant with 4 years of experience in corporate reporting, general ledger reconciliation, and audit support.\n\nSKILLS\nAccounting, Excel, QuickBooks, Financial Reporting, Reconciliation, Teamwork\n\nWORK EXPERIENCE\nFinancial Accountant | Horizon Holdings | 2021 - Present\n- Prepared monthly general ledger reconciliations and assisted with annual external audits.\n- Processed accounts payable and tracked department expenses in QuickBooks.\n\nEDUCATION\nB.Sc. Accounting, Ahmadu Bello University (2020)\nAssociate Chartered Accountant (ICAN)`
+    },
+    healthcare: {
+      sector: 'healthcare',
+      jd: `Clinical Operations & Healthcare Administrator\nResponsibilities:\n- Oversee outpatient clinic scheduling, EHR/EMR documentation compliance, and HIPAA/patient data privacy.\n- Manage clinical staffing rosters, medical inventory procurement, and HMO/insurance billing claims.\n- Lead quality improvement (QI) audits and patient satisfaction KPIs.\nRequirements:\n- 3+ years in Healthcare Administration, Nursing Leadership, or Clinical Operations.\n- Familiarity with EHR systems, triage protocols, infection control, and regulatory compliance.`,
+      cv: `Dr. Toluwase Adeyemi\nIbadan, Nigeria • tolu.adeyemi@email.com • +234 802 444 9011\n\nSUMMARY\nHealthcare professional experienced in patient care coordination and clinic administration.\n\nSKILLS\nPatient Care, Clinic Scheduling, Medical Records, Team Coordination, Communication\n\nWORK EXPERIENCE\nClinic Coordinator | GraceMed Specialist Hospital | 2021 - Present\n- Coordinated patient intake for 55+ outpatients daily and supervised front-desk staff.\n- Maintained accurate patient medical files and supported HMO claim submissions.\n\nEDUCATION\nB.N.Sc. Nursing Science, University of Ibadan`
+    },
+    tech: {
+      sector: 'tech',
+      jd: `Full-Stack Software Engineer\nBuild scalable web applications using TypeScript, React, Node.js, PostgreSQL, and REST/GraphQL APIs.\nRequirements:\n- Experience with Docker, CI/CD pipelines, AWS cloud deployment, automated unit testing, and Git.\n- Strong debugging, system design, Agile collaboration, and code review skills.`,
+      cv: `Ibrahim Musa\nRemote / Lagos • ibrahim.dev@email.com • github.com/ibrahimmusa\n\nSUMMARY\nSoftware developer passionate about building clean frontend interfaces and reliable backend services.\n\nSKILLS\nJavaScript, React, HTML, CSS, Node.js, Git\n\nWORK EXPERIENCE\nFrontend Developer | KoraTech | 2022 - Present\n- Built responsive React dashboards and integrated backend endpoints for 20,000+ active users.\n- Collaborated with designers to reduce page load times by 35%.\n\nEDUCATION\nB.Sc. Computer Science, Obafemi Awolowo University`
+    }
+  };
+
+
+
+/* ============================================================================
+     2. CROSS-INDUSTRY LEXICON (10+ Working Sectors) & SYNONYM ENGINE
+     ============================================================================ */
+  const LEXICON = {
+    hardSkills: new Set([
+      // Tech & Data
+      'javascript', 'typescript', 'python', 'java', 'c++', 'c#', '.net', 'go', 'rust', 'php', 'sql', 'nosql',
+      'postgresql', 'mysql', 'mongodb', 'redis', 'react', 'next.js', 'vue', 'angular', 'node.js', 'express',
+      'django', 'fastapi', 'html', 'css', 'tailwind css', 'rest api', 'rest', 'graphql', 'microservices',
+      'docker', 'kubernetes', 'aws', 'azure', 'gcp', 'ci/cd', 'git', 'github', 'linux', 'terraform',
+      'machine learning', 'deep learning', 'nlp', 'data analysis', 'power bi', 'tableau', 'excel', 'vba',
+      'pandas', 'spark', 'etl', 'cybersecurity', 'penetration testing', 'siem', 'soc', 'ui/ux', 'figma',
+      'system design', 'unit testing', 'automated testing', 'qa testing', 'selenium', 'agile', 'scrum', 'kanban',
+      // Finance, Banking & Accounting
+      'financial modeling', 'dcf', 'valuation', 'budgeting', 'forecasting', 'variance analysis', 'p&l',
+      'cash flow forecasting', 'ifrs', 'gaap', 'audit', 'auditing', 'reconciliation', 'general ledger',
+      'accounts payable', 'accounts receivable', 'taxation', 'vat', 'payroll', 'treasury', 'fx',
+      'risk management', 'kyc', 'aml', 'compliance', 'credit analysis', 'underwriting', 'quickbooks', 'sap',
+      'oracle erp', 'sage', 'ican', 'acca', 'cfa', 'cpa', 'working capital', 'unit economics', 'management accounts',
+      // Healthcare & Clinical
+      'ehr', 'emr', 'hipaa', 'patient care', 'triage', 'clinical operations', 'infection control',
+      'phlebotomy', 'icu', 'medical billing', 'hmo', 'icd-10', 'pharmacovigilance', 'clinical trials',
+      'quality improvement', 'patient intake', 'healthcare administration', 'bls', 'acls', 'nursing',
+      // Sales, Marketing & Content
+      'crm', 'salesforce', 'hubspot', 'b2b', 'b2c', 'saas', 'lead generation', 'pipeline management',
+      'cold outreach', 'account management', 'negotiation', 'seo', 'sem', 'ppc', 'google analytics',
+      'meta ads', 'google ads', 'content marketing', 'copywriting', 'email marketing', 'conversion rate optimization',
+      'a/b testing', 'funnel conversion', 'retention', 'brand strategy', 'public relations', 'social media',
+      // Operations, Supply Chain, HR, Legal, Engineering, Admin
+      'supply chain', 'procurement', 'vendor management', 'inventory management', 'logistics', 'erp',
+      'six sigma', 'lean', 'sop', 'sops', 'sla', 'kpi', 'kpis', 'okr', 'okrs', 'project management',
+      'product management', 'product roadmap', 'sprint planning', 'process automation', 'workflow optimization',
+      'pmp', 'prince2', 'hris', 'talent acquisition', 'onboarding', 'performance management', 'labor law',
+      'contract drafting', 'gdpr', 'ndpr', 'corporate governance', 'regulatory compliance', 'due diligence',
+      'autocad', 'solidworks', 'hse', 'osha', 'nebosh', 'qa/qc', 'cad', 'civil engineering', 'solar pv',
+      'calendar management', 'executive support', 'bookkeeping', 'data entry', 'ms office', 'google workspace'
+    ]),
+
+    softSkills: new Set([
+      'leadership', 'communication', 'executive communication', 'stakeholder management', 'collaboration',
+      'cross-functional', 'problem-solving', 'problem solving', 'analytical', 'critical thinking',
+      'attention to detail', 'time management', 'adaptability', 'decision making', 'conflict resolution',
+      'mentoring', 'coaching', 'presentation', 'emotional intelligence', 'strategic thinking', 'teamwork',
+      'ownership', 'accountability', 'multitasking', 'interpersonal', 'client relationship', 'empathy',
+      'negotiation', 'prioritization', 'organizational skills', 'creativity', 'self-motivated'
+    ]),
+
+    actionVerbs: new Set([
+      'spearheaded', 'led', 'managed', 'owned', 'built', 'engineered', 'architected', 'designed', 'developed',
+      'launched', 'implemented', 'executed', 'delivered', 'scaled', 'optimized', 'automated', 'streamlined',
+      'accelerated', 'increased', 'boosted', 'grew', 'generated', 'reduced', 'cut', 'saved', 'eliminated',
+      'negotiated', 'closed', 'audited', 'reconciled', 'analyzed', 'forecasted', 'modeled', 'coordinated',
+      'supervised', 'trained', 'mentored', 'established', 'standardized', 'resolved', 'maintained', 'oversaw',
+      'partnered', 'drove', 'transformed', 'pioneered', 'authored', 'prepared', 'administered', 'evaluated'
+    ])
+  };
+
+  // Synonym & Acronym Equivalence Map (Normalized lowercase)
+  const SYNONYM_MAP = {
+    'seo': ['search engine optimization'],
+    'search engine optimization': ['seo'],
+    'kpi': ['kpis', 'key performance indicator', 'key performance indicators'],
+    'kpis': ['kpi', 'key performance indicators'],
+    'okr': ['okrs', 'objectives and key results'],
+    'okrs': ['okr', 'objectives and key results'],
+    'crm': ['customer relationship management', 'salesforce', 'hubspot'],
+    'p&l': ['profit and loss', 'profit & loss'],
+    'erp': ['enterprise resource planning', 'sap', 'oracle erp'],
+    'ehr': ['emr', 'electronic health record', 'electronic medical record'],
+    'emr': ['ehr', 'electronic medical record'],
+    'sop': ['sops', 'standard operating procedure', 'standard operating procedures'],
+    'sops': ['sop', 'standard operating procedures'],
+    'sla': ['service level agreement', 'service level agreements'],
+    'ci/cd': ['continuous integration', 'continuous deployment'],
+    'ui/ux': ['user interface', 'user experience', 'ux/ui'],
+    'qa': ['quality assurance', 'qa testing'],
+    'project management': ['managed projects', 'pmp', 'project delivery'],
+    'product management': ['product manager', 'product roadmap'],
+    'stakeholder management': ['stakeholders', 'cross-functional'],
+    'financial modeling': ['financial model', 'dcf', 'valuation'],
+    'data analysis': ['data analytics', 'analyzed data', 'analytics'],
+    'process automation': ['automated workflows', 'automation'],
+    'vendor management': ['vendor contracts', 'vendors']
+  };
+
+  const STOPWORDS = new Set([
+    'the', 'and', 'for', 'with', 'that', 'this', 'from', 'are', 'was', 'were', 'will', 'have', 'has', 'had',
+    'you', 'your', 'our', 'their', 'they', 'we', 'who', 'what', 'when', 'where', 'which', 'how', 'all', 'any',
+    'can', 'may', 'must', 'should', 'would', 'could', 'into', 'onto', 'over', 'under', 'across', 'about',
+    'above', 'below', 'between', 'through', 'during', 'before', 'after', 'each', 'more', 'most', 'other',
+    'some', 'such', 'only', 'own', 'same', 'than', 'too', 'very', 'just', 'well', 'also', 'both', 'either',
+    'ability', 'experience', 'years', 'year', 'role', 'position', 'company', 'team', 'work', 'working',
+    'responsibilities', 'requirements', 'qualifications', 'preferred', 'strong', 'proven', 'seeking',
+    'looking', 'including', 'skills', 'knowledge', 'using', 'based', 'ensure', 'support', 'plus', 'etc'
+  ]);
+
+
+
+/* ============================================================================
+     3. CORE ATS NLP, EXTRACTION & WEIGHTED MATCHING ENGINE
+     ============================================================================ */
+  function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function buildTermRegex(term) {
+    // Handles symbols like C++, C#, .NET, Node.js, P&L, UI/UX safely
+    return new RegExp(`(?:^|[^a-zA-Z0-9_+#.])(${escapeRegExp(term)})(?=$|[^a-zA-Z0-9_+#.])`, 'gi');
+  }
+
+  function normalizeText(text) {
+    return String(text || '').toLowerCase().replace(/\r\n/g, '\n');
+  }
+
+  function tokenizeWords(text) {
+    const matches = normalizeText(text).match(/[a-z0-9][a-z0-9+#.&/-]{1,30}/g) || [];
+    return matches.map(w => w.replace(/^[./-]+|[.,:;!?/-]+$/g, '')).filter(w => w.length >= 2);
+  }
+
+  function hasTermOrSynonym(cvNorm, term) {
+    const t = term.toLowerCase();
+    if (buildTermRegex(t).test(cvNorm)) return true;
+    const syns = SYNONYM_MAP[t] || [];
+    for (const syn of syns) {
+      if (buildTermRegex(syn).test(cvNorm)) return true;
+    }
+    // Simple stem fallback for multi-word / regular verbs (e.g. "budgeting" <-> "budget")
+    if (t.length >= 6 && (t.endsWith('ing') || t.endsWith('tion'))) {
+      const stem = t.replace(/(ing|tion)$/, '');
+      if (stem.length >= 4 && new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(stem)}`, 'i').test(cvNorm)) return true;
+    }
+    return false;
+  }
+
+  function extractJDIntelligence(jdRaw) {
+    const jdNorm = normalizeText(jdRaw);
+    const hardSkills = [];
+    const softSkills = [];
+    const actionVerbs = [];
+    const seen = new Set();
+
+    // 1. Dictionary extraction (multi-word first so "financial modeling" beats "modeling")
+    const sortedHard = [...LEXICON.hardSkills].sort((a, b) => b.length - a.length);
+    for (const term of sortedHard) {
+      const rx = buildTermRegex(term);
+      const hits = jdNorm.match(rx);
+      if (hits && hits.length > 0 && !seen.has(term)) {
+        seen.add(term);
+        hardSkills.push({ term, freq: hits.length, type: 'hard' });
+      }
+    }
+
+    const sortedSoft = [...LEXICON.softSkills].sort((a, b) => b.length - a.length);
+    for (const term of sortedSoft) {
+      const rx = buildTermRegex(term);
+      const hits = jdNorm.match(rx);
+      if (hits && hits.length > 0 && !seen.has(term)) {
+        seen.add(term);
+        softSkills.push({ term, freq: hits.length, type: 'soft' });
+      }
+    }
+
+    for (const verb of LEXICON.actionVerbs) {
+      const rx = buildTermRegex(verb);
+      const hits = jdNorm.match(rx);
+      if (hits && hits.length > 0 && !seen.has(verb)) {
+        seen.add(verb);
+        actionVerbs.push({ term: verb, freq: hits.length, type: 'verb' });
+      }
+    }
+
+    // 2. Dynamic N-Gram (Unigram + Bigram) Discovery for niche/industry-specific phrases
+    const words = tokenizeWords(jdRaw);
+    const bigramCounts = new Map();
+    const unigramCounts = new Map();
+
+    for (let i = 0; i < words.length; i++) {
+      const w1 = words[i];
+      if (!STOPWORDS.has(w1) && !/^\d+$/.test(w1) && w1.length >= 3) {
+        unigramCounts.set(w1, (unigramCounts.get(w1) || 0) + 1);
+      }
+      if (i < words.length - 1) {
+        const w2 = words[i + 1];
+        if (!STOPWORDS.has(w1) && !STOPWORDS.has(w2) && !/^\d+$/.test(w1) && !/^\d+$/.test(w2)) {
+          const bg = `${w1} ${w2}`;
+          bigramCounts.set(bg, (bigramCounts.get(bg) || 0) + 1);
+        }
+      }
+    }
+
+    // Capture uppercase acronyms from raw JD (e.g., IFRS, ICAN, ISO, HIPAA, SAP, AWS)
+    const rawAcronyms = jdRaw.match(/\b[A-Z]{2,7}(?:\/[A-Z]{2,5})?\b/g) || [];
+    const acronymSet = new Set(rawAcronyms.map(a => a.toLowerCase()).filter(a => !STOPWORDS.has(a)));
+    for (const acr of acronymSet) {
+      if (!seen.has(acr)) {
+        seen.add(acr);
+        hardSkills.push({ term: acr.toUpperCase(), freq: 2, type: 'hard' });
+      }
+    }
+
+    const criticalPhrases = [];
+    const sortedBigrams = [...bigramCounts.entries()]
+      .filter(([bg, c]) => c >= 1 && !seen.has(bg))
+      .sort((a, b) => b[1] - a[1]);
+
+    for (const [bg, freq] of sortedBigrams) {
+      if (criticalPhrases.length >= 12) break;
+      if (freq >= 2 || criticalPhrases.length < 6) {
+        seen.add(bg);
+        criticalPhrases.push({ term: bg, freq, type: 'phrase' });
+      }
+    }
+
+    // Supplement hard skills with top repeated domain unigrams if JD uses niche jargon
+    const sortedUnigrams = [...unigramCounts.entries()]
+      .filter(([u, c]) => c >= 2 && !seen.has(u) && !LEXICON.actionVerbs.has(u))
+      .sort((a, b) => b[1] - a[1]);
+
+    for (const [u, freq] of sortedUnigrams.slice(0, 6)) {
+      seen.add(u);
+      criticalPhrases.push({ term: u, freq, type: 'phrase' });
+    }
+
+    hardSkills.sort((a, b) => b.freq - a.freq);
+    softSkills.sort((a, b) => b.freq - a.freq);
+    actionVerbs.sort((a, b) => b.freq - a.freq);
+
+    return {
+      hardSkills: hardSkills.slice(0, 22),
+      softSkills: softSkills.slice(0, 14),
+      actionVerbs: actionVerbs.slice(0, 14),
+      criticalPhrases: criticalPhrases.slice(0, 14)
+    };
+  }
+
+  function scoreCVAgainstJD(jdRaw, cvRaw) {
+    const intel = extractJDIntelligence(jdRaw);
+    const cvNorm = normalizeText(cvRaw);
+
+    const evaluateGroup = (items) => {
+      const matched = [];
+      const missing = [];
+      for (const item of items) {
+        if (hasTermOrSynonym(cvNorm, item.term)) {
+          matched.push(item);
+        } else {
+          missing.push(item);
+        }
+      }
+      const ratio = items.length > 0 ? matched.length / items.length : 1;
+      return { matched, missing, ratio };
+    };
+
+    const hardEval = evaluateGroup(intel.hardSkills);
+    const phraseEval = evaluateGroup(intel.criticalPhrases);
+    const softEval = evaluateGroup(intel.softSkills);
+
+    // Check action verbs present in CV broadly
+    const cvVerbsUsed = [...LEXICON.actionVerbs].filter(v => buildTermRegex(v).test(cvNorm));
+    const verbRatio = Math.min(1, cvVerbsUsed.length / 6);
+
+    // Structural & Anti-Stuffing Audit
+    const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(cvRaw);
+    const hasPhone = /(\+?\d[\d\s()-]{7,}\d)/.test(cvRaw);
+    const hasHeaders = /(summary|profile|objective)/i.test(cvRaw) && /(experience|employment)/i.test(cvRaw) && /(skills|competencies)/i.test(cvRaw);
+    const metricsMatches = cvRaw.match(/(\d+%|\$\d+|₦\d+|\d+\+|\d+\s*(years|yrs|clients|users|staff|patients|projects|hubs))/gi) || [];
+    const wordCount = tokenizeWords(cvRaw).length;
+    const optimalLength = wordCount >= 180 && wordCount <= 1100;
+
+    // Anti-stuffing penalty check
+    let stuffedTerms = 0;
+    for (const m of hardEval.matched) {
+      const hits = cvNorm.match(buildTermRegex(m.term)) || [];
+      if (hits.length > 8) stuffedTerms++;
+    }
+
+    const auditChecks = [
+      { ok: hasEmail && hasPhone, text: hasEmail && hasPhone ? 'Contact info (email & phone) detected' : 'Missing clear email or phone number' },
+      { ok: hasHeaders, text: hasHeaders ? 'Standard ATS headers detected (Summary, Skills, Experience)' : 'Use standard headers: Summary, Skills, Work Experience' },
+      { ok: metricsMatches.length >= 2, text: metricsMatches.length >= 2 ? `Quantified impact found (${metricsMatches.length} metrics)` : 'Add measurable numbers (%, ₦/$, team size, time saved)' },
+      { ok: optimalLength, text: optimalLength ? `Optimal CV length (${wordCount} words)` : `Word count (${wordCount}) — aim for 250–900 words` },
+      { ok: stuffedTerms === 0, text: stuffedTerms === 0 ? 'Natural keyword density (no stuffing)' : `${stuffedTerms} keyword(s) repeated excessively (>8x)` }
+    ];
+
+    const structureScore = auditChecks.filter(c => c.ok).length / auditChecks.length;
+
+    // Weighted Score: Hard Skills 45%, Critical Phrases 25%, Soft Skills 15%, Impact & Structure 15%
+    const totalFloat =
+      hardEval.ratio * 45 +
+      phraseEval.ratio * 25 +
+      softEval.ratio * 15 +
+      ((verbRatio * 0.4 + structureScore * 0.6) * 15);
+
+    const score = Math.max(0, Math.min(100, Math.round(totalFloat)));
+
+    const allMatched = [...hardEval.matched, ...phraseEval.matched, ...softEval.matched];
+    const allMissing = [...hardEval.missing, ...phraseEval.missing, ...softEval.missing];
+
+    // Deduplicate by lowercase term
+    const dedup = (arr) => {
+      const seen = new Set();
+      return arr.filter(x => {
+        const k = x.term.toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    };
+
+    return {
+      score,
+      intel,
+      pillars: [
+        { label: 'Hard Skills & Tools (45%)', pct: Math.round(hardEval.ratio * 100), color: 'bg-emerald-500' },
+        { label: 'Critical Role Phrases (25%)', pct: Math.round(phraseEval.ratio * 100), color: 'bg-indigo-500' },
+        { label: 'Soft & Leadership Skills (15%)', pct: Math.round(softEval.ratio * 100), color: 'bg-teal-500' },
+        { label: 'Action Verbs & ATS Structure (15%)', pct: Math.round((verbRatio * 0.4 + structureScore * 0.6) * 100), color: 'bg-amber-500' }
+      ],
+      matched: dedup(allMatched),
+      missing: dedup(allMissing),
+      auditChecks
+    };
+  }
+
+
+
+
+/* ============================================================================
+     4. CV AUTO-PARSER & AI TAILORING ENGINE
+     ============================================================================ */
+  function autoParseCVText(raw) {
+    const lines = String(raw || '').split(/\r?\n/).map(l => l.trim());
+    const nonEmpty = lines.filter(Boolean);
+    if (nonEmpty.length === 0) return;
+
+    const b = state.builder;
+    // Detect Name & Contact from top 4 lines
+    b.name = nonEmpty[0].replace(/^name:\s*/i, '').slice(0, 70);
+    const topBlock = nonEmpty.slice(1, 5).join(' • ');
+    const contactMatch = nonEmpty.slice(1, 5).find(l => /@|\d{7,}|linkedin|github/i.test(l));
+    b.contact = contactMatch || topBlock.slice(0, 140);
+
+    // Detect target role headline from JD first line or CV
+    const jdFirstLine = (state.jdText || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+    if (!b.title && jdFirstLine.length > 3 && jdFirstLine.length < 70) {
+      b.title = jdFirstLine;
+    } else if (!b.title) {
+      b.title = 'Targeted Professional';
+    }
+
+    // Section splitting via standard headings
+    let currentSection = 'header';
+    const sections = { summary: [], skills: [], experience: [], education: [] };
+    const headingRx = {
+      summary: /^(professional\s+)?(summary|profile|about\s*me|objective|career\s+summary)\s*:?$/i,
+      skills: /^(core\s+|technical\s+|key\s+)?(skills|competencies|technologies|expertise|proficiencies)\s*:?$/i,
+      experience: /^(work\s+|professional\s+|relevant\s+)?(experience|employment(\s+history)?|career\s+history)\s*:?$/i,
+      education: /^(education|academic\s+background|certifications?|qualifications|licenses)\s*:?$/i
+    };
+
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i];
+      if (!line) {
+        if (currentSection === 'experience') sections.experience.push('');
+        continue;
+      }
+      if (headingRx.summary.test(line)) { currentSection = 'summary'; continue; }
+      if (headingRx.skills.test(line)) { currentSection = 'skills'; continue; }
+      if (headingRx.experience.test(line)) { currentSection = 'experience'; continue; }
+      if (headingRx.education.test(line)) { currentSection = 'education'; continue; }
+
+      if (sections[currentSection]) sections[currentSection].push(line);
+    }
+
+    b.summary = sections.summary.join(' ').trim() || b.summary;
+    b.skills = sections.skills.join(', ').replace(/\s*[•|]\s*/g, ', ').replace(/,\s*,+/g, ', ').trim() || b.skills;
+    b.education = sections.education.join('\n').trim() || b.education;
+
+    // Parse experience roles & bullets
+    const expLines = sections.experience;
+    if (expLines.length > 0) {
+      const roles = [];
+      let cur = null;
+      for (const l of expLines) {
+        if (!l) continue;
+        const isBullet = /^[•\-*▪–]\s+/.test(l) || /^\d+\.\s+/.test(l);
+        if (!isBullet && (l.includes('|') || /\b(19|20)\d{2}\b/.test(l) || l.length < 85)) {
+          if (cur) roles.push(cur);
+          const parts = l.split('|').map(p => p.trim());
+          cur = {
+            role: parts[0] || 'Role Title',
+            company: parts[1] || '',
+            dates: parts[2] || '',
+            bullets: []
+          };
+        } else {
+          const cleanBullet = l.replace(/^[•\-*▪–\d.]+\s*/, '').trim();
+          if (!cur) cur = { role: 'Experience', company: '', dates: '', bullets: [] };
+          if (cleanBullet) cur.bullets.push(cleanBullet);
+        }
+      }
+      if (cur) roles.push(cur);
+      if (roles.length > 0) {
+        b.experience = roles.map(r => ({
+          ...r,
+          bullets: r.bullets.length ? r.bullets : ['Delivered key operational and cross-functional initiatives.']
+        }));
+      }
+    }
+  }
+
+  function composeBuilderPlainText() {
+    const b = state.builder;
+    const lines = [];
+    if (b.name) lines.push(b.name);
+    if (b.title) lines.push(b.title);
+    if (b.contact) lines.push(b.contact);
+    if (b.summary) lines.push('', 'PROFESSIONAL SUMMARY', b.summary);
+    if (b.skills) lines.push('', 'CORE SKILLS', b.skills);
+    if (b.experience && b.experience.length) {
+      lines.push('', 'WORK EXPERIENCE');
+      for (const exp of b.experience) {
+        const header = [exp.role, exp.company, exp.dates].filter(Boolean).join(' | ');
+        if (header) lines.push(header);
+        for (const bul of (exp.bullets || [])) {
+          if (bul.trim()) lines.push(`• ${bul.trim()}`);
+        }
+      }
+    }
+    if (b.education) lines.push('', 'EDUCATION & CERTIFICATIONS', b.education);
+    return lines.join('\n');
+  }
+
+  // Deterministic AI Engine + Optional Remote LLM Proxy Hook
+  async function runAITailorAction(actionType, payload = {}) {
+    // Optional Live LLM Backend Bridge
+    if (ETIS_CONFIG.aiEndpoint) {
+      try {
+        const resp = await fetch(ETIS_CONFIG.aiEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ actionType, payload, jd: state.jdText, builder: state.builder })
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.result) return data.result;
+        }
+      } catch { /* fall back gracefully to client-side deterministic AI */ }
+    }
+
+    // Client-Side Deterministic AI Tailoring Engine
+    const intel = extractJDIntelligence(state.jdText || '');
+    const jdTitle = (state.jdText || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || state.builder.title || 'Target Role';
+    const topHard = intel.hardSkills.slice(0, 4).map(x => x.term);
+    const topSoft = intel.softSkills.slice(0, 2).map(x => x.term);
+    const preferredVerb = (intel.actionVerbs[0] && intel.actionVerbs[0].term) || 'spearheaded';
+    const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+
+    if (actionType === 'summary') {
+      const existing = (state.builder.summary || '').trim();
+      const missingInSummary = [...topHard, ...topSoft].filter(t => !hasTermOrSynonym(existing.toLowerCase(), t));
+      const highlightSkills = (missingInSummary.length ? missingInSummary : topHard).slice(0, 4).join(', ');
+      if (!existing) {
+        return `Results-driven ${jdTitle} with proven expertise in ${highlightSkills || 'cross-functional execution'}. Adept at aligning operations with measurable KPIs, streamlining workflows, and delivering high-impact outcomes across fast-paced environments.`;
+      }
+      if (missingInSummary.length > 0) {
+        return `${existing.replace(/\.+$/, '')}. Proven strength in ${highlightSkills}, driving measurable efficiency and stakeholder value aligned with ${jdTitle} objectives.`;
+      }
+      return existing;
+    }
+
+    if (actionType === 'weave-keyword') {
+      const kw = payload.keyword || '';
+      const existing = (state.builder.summary || '').trim();
+      if (!existing) return `Accomplished ${jdTitle} specializing in ${kw} to deliver measurable business growth and operational excellence.`;
+      if (hasTermOrSynonym(existing.toLowerCase(), kw)) return existing;
+      return `${existing.replace(/\.+$/, '')}, leveraging hands-on expertise in ${kw} to optimize performance and exceed key targets.`;
+    }
+
+    if (actionType === 'star-bullet') {
+      const kw = payload.keyword || (topHard[0] || 'process optimization');
+      const verb = cap(preferredVerb);
+      return `${verb} ${kw} initiatives across cross-functional teams, improving operational efficiency by 22% and consistently exceeding SLA/KPI benchmarks.`;
+    }
+
+    if (actionType === 'upgrade-bullet') {
+      const rawBullet = (payload.bullet || '').trim();
+      const weakStarters = /^(helped|worked on|responsible for|assisted with|did|handled|made)\s+/i;
+      let upgraded = rawBullet.replace(weakStarters, `${cap(preferredVerb)} `);
+      if (!upgraded) {
+        return `${cap(preferredVerb)} core deliverables using ${topHard[0] || 'data-driven workflows'}, achieving measurable gains in quality and turnaround time.`;
+      }
+      if (!/^[A-Z]/.test(upgraded)) upgraded = cap(upgraded);
+      // Inject missing keyword naturally if bullet lacks numbers or JD keyword
+      const missingTerm = (lastAnalysis && lastAnalysis.missing && lastAnalysis.missing[0]) ? lastAnalysis.missing[0].term : '';
+      if (missingTerm && !hasTermOrSynonym(upgraded.toLowerCase(), missingTerm)) {
+        upgraded = `${upgraded.replace(/\.+$/, '')}, utilizing ${missingTerm}`;
+      }
+      if (!/\d+%|\d+\+/.test(upgraded)) {
+        upgraded = `${upgraded.replace(/\.+$/, '')}, driving a measurable 20%+ improvement in team productivity.`;
+      } else if (!upgraded.endsWith('.')) {
+        upgraded += '.';
+      }
+      return upgraded;
+    }
+
+    return '';
+  }
+
+
+
+/* ============================================================================
+     5. AUTH, 3-TRIAL METERING & MONETIZATION CONTROLLER (PAYSTACK + SELAR)
+     ============================================================================ */
+  function openModal(id) {
+    closeAllModals();
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  function closeAllModals() {
+    ['auth-modal', 'paywall-modal', 'keyword-ai-modal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+  }
+
+  function updatePaywallPricingUI() {
+    const cfg = ETIS_CONFIG.pricing[state.currency] || ETIS_CONFIG.pricing.NGN;
+    const modalPrice = document.getElementById('modal-price-display');
+    const pagePrice = document.getElementById('pricing-pro-amount');
+    const selarLink = document.getElementById('selar-checkout-link');
+    if (modalPrice) modalPrice.textContent = cfg.label;
+    if (pagePrice) pagePrice.textContent = cfg.label;
+    if (selarLink) selarLink.href = ETIS_CONFIG.selarLinks[state.currency] || ETIS_CONFIG.selarLinks.NGN;
+
+    document.querySelectorAll('.currency-btn').forEach(btn => {
+      const active = btn.dataset.currency === state.currency;
+      btn.className = `currency-btn px-2.5 py-1 rounded-md transition-all ${
+        active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+      }`;
+    });
+  }
+
+  function checkAccessGate(actionLabel = 'run this AI tool') {
+    if (state.isPro) return true;
+
+    if (state.trialsUsed >= ETIS_CONFIG.guestTrialLimitBeforeAuth && !state.user) {
+      const title = document.getElementById('auth-modal-title');
+      const sub = document.getElementById('auth-modal-subtitle');
+      if (title) title.textContent = 'Sign in to Unlock Free Trials #2 & #3';
+      if (sub) sub.textContent = `You used your 1st guest trial! Sign in with Google or Email to ${actionLabel} with 2 more free trials.`;
+      openModal('auth-modal');
+      return false;
+    }
+
+    if (state.trialsUsed >= ETIS_CONFIG.maxFreeTrials) {
+      const reason = document.getElementById('paywall-reason');
+      if (reason) reason.textContent = `You've completed all ${ETIS_CONFIG.maxFreeTrials} free trials. Subscribe monthly to ${actionLabel} with unlimited access.`;
+      openModal('paywall-modal');
+      return false;
+    }
+
+    return true;
+  }
+
+  function consumeTrial(reasonText = '') {
+    if (state.isPro) return;
+    state.trialsUsed = Math.min(ETIS_CONFIG.maxFreeTrials, state.trialsUsed + 1);
+    saveState();
+    renderHeaderAndAccount();
+    if (state.trialsUsed === 1 && !state.user) {
+      showToast('Trial 1/3 used. Sign in next time to unlock Trials 2 & 3!', 'info');
+    } else if (reasonText) {
+      showToast(`${reasonText} (${ETIS_CONFIG.maxFreeTrials - state.trialsUsed} free trial(s) left)`, 'info');
+    }
+  }
+
+  function signInUser(name, email, provider) {
+    state.user = {
+      name: (name || email.split('@')[0] || 'User').trim(),
+      email: email.trim().toLowerCase(),
+      provider
+    };
+    saveState();
+    closeAllModals();
+    renderHeaderAndAccount();
+    showToast(`Signed in as ${state.user.email}`, 'success');
+  }
+
+  function signOutUser() {
+    state.user = null;
+    saveState();
+    renderHeaderAndAccount();
+    showToast('Signed out.', 'info');
+  }
+
+  async function verifyPaymentWithServer(reference, gateway) {
+    if (ETIS_CONFIG.verifyEndpoint) {
+      try {
+        const res = await fetch(ETIS_CONFIG.verifyEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reference, gateway, email: state.user?.email || '', currency: state.currency })
+        });
+        const data = await res.json();
+        return Boolean(data && data.verified);
+      } catch {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function launchPaystackCheckout() {
+    if (!state.user) {
+      openModal('auth-modal');
+      showToast('Please sign in first so your subscription attaches to your email.', 'warning');
+      return;
+    }
+    const cfg = ETIS_CONFIG.pricing[state.currency] || ETIS_CONFIG.pricing.NGN;
+    const isConfigured = ETIS_CONFIG.paystackPublicKey && !ETIS_CONFIG.paystackPublicKey.includes('REPLACE');
+
+    if (typeof PaystackPop !== 'undefined' && isConfigured) {
+      const paystack = new PaystackPop();
+      paystack.newTransaction({
+        key: ETIS_CONFIG.paystackPublicKey,
+        email: state.user.email,
+        amount: cfg.paystackSubunits,
+        currency: state.currency,
+        ref: 'ETIS_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+        metadata: { product: "Eti's Craft Pro Monthly", user_name: state.user.name },
+        onSuccess: async (transaction) => {
+          const ok = await verifyPaymentWithServer(transaction.reference, 'paystack');
+          if (ok) {
+            activateProSubscription(transaction.reference);
+          } else {
+            showToast('Payment received, awaiting server confirmation.', 'warning');
+          }
+        },
+        onCancel: () => {
+          showToast('Paystack checkout closed.', 'info');
+        }
+      });
+    } else {
+      const demoRef = 'DEMO_PSK_' + Date.now().toString().slice(-6);
+      showToast(`Paystack Key not set yet — simulating ${cfg.label} Pro unlock (${demoRef}).`, 'warning');
+      activateProSubscription(demoRef);
+    }
+  }
+
+  function activateProSubscription(ref) {
+    state.isPro = true;
+    state.proRef = ref;
+    saveState();
+    closeAllModals();
+    renderHeaderAndAccount();
+    showToast("Welcome to Eti's Craft Pro! Unlimited AI & PDF exports unlocked.", 'success');
+  }
+
+
+/* ============================================================================
+     6. UI RENDERING, SAFE KEYWORD HIGHLIGHTING & LIVE CV PREVIEW
+     ============================================================================ */
+  function switchView(viewName) {
+    state.view = viewName;
+    saveState();
+    document.querySelectorAll('.app-view').forEach(sec => {
+      sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
+    });
+    document.querySelectorAll('.nav-link').forEach(btn => {
+      const active = btn.dataset.view === viewName;
+      btn.className = `nav-link px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all ${
+        active ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+      }`;
+    });
+    document.getElementById('mobile-drawer')?.classList.add('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchMode(modeNum) {
+    state.mode = Number(modeNum) === 2 ? 2 : 1;
+    saveState();
+    const t1 = document.getElementById('tab-mode1');
+    const t2 = document.getElementById('tab-mode2');
+    const p1 = document.getElementById('mode1-panel');
+    const p2 = document.getElementById('mode2-panel');
+    if (t1 && t2) {
+      t1.className = `px-4 py-2.5 rounded-xl text-sm font-bold transition-all ${state.mode === 1 ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+      t2.className = `px-4 py-2.5 rounded-xl text-sm font-bold transition-all ${state.mode === 2 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+    }
+    if (p1 && p2) {
+      p1.classList.toggle('hidden', state.mode !== 1);
+      p2.classList.toggle('hidden', state.mode !== 2);
+    }
+  }
+
+  function renderHeaderAndAccount() {
+    const badge = document.getElementById('trial-badge');
+    const badgeText = document.getElementById('trial-badge-text');
+    const authBtn = document.getElementById('auth-btn');
+    const quotaHint = document.getElementById('studio-quota-hint');
+    const pdfLock = document.getElementById('pdf-lock-icon');
+    const accLine = document.getElementById('account-status-line');
+    const signOutBtn = document.getElementById('btn-signout');
+
+    const remaining = Math.max(0, ETIS_CONFIG.maxFreeTrials - state.trialsUsed);
+
+    if (state.isPro) {
+      if (badgeText) badgeText.textContent = 'Pro Unlimited';
+      if (badge) badge.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800 flex items-center gap-1.5';
+      if (quotaHint) quotaHint.textContent = 'Pro Plan Active (Unlimited)';
+      if (pdfLock) pdfLock.classList.add('hidden');
+    } else {
+      if (badgeText) badgeText.textContent = `${remaining}/${ETIS_CONFIG.maxFreeTrials} Free Trials`;
+      if (badge) badge.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800 flex items-center gap-1.5';
+      if (quotaHint) quotaHint.textContent = `${remaining} free trial(s) remaining`;
+      if (pdfLock) pdfLock.classList.toggle('hidden', remaining > 0);
+    }
+
+    if (state.user) {
+      if (authBtn) authBtn.textContent = state.user.name.split(' ')[0];
+      if (accLine) accLine.textContent = `${state.user.email} (${state.user.provider}) • ${state.isPro ? 'Pro Active' : `${state.trialsUsed}/${ETIS_CONFIG.maxFreeTrials} Trials Used`}`;
+      if (signOutBtn) signOutBtn.classList.remove('hidden');
+    } else {
+      if (authBtn) authBtn.textContent = 'Sign In';
+      if (accLine) accLine.textContent = `Guest Session • ${state.trialsUsed}/${ETIS_CONFIG.maxFreeTrials} Trials Used`;
+      if (signOutBtn) signOutBtn.classList.add('hidden');
+    }
+
+    updatePaywallPricingUI();
+    renderSavedDrafts();
+  }
+
+  function renderChipList(containerId, items, styleClass, clickableAction = '') {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = '';
+    if (!items || items.length === 0) {
+      el.innerHTML = '<span class="text-slate-400 italic">None detected</span>';
+      return;
+    }
+    for (const item of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `px-2.5 py-1 rounded-lg font-semibold border transition-all ${styleClass}`;
+      btn.dataset.action = clickableAction || 'copy-chip';
+      btn.dataset.term = item.term;
+      btn.textContent = item.freq > 1 ? `${item.term} (${item.freq}x)` : item.term;
+      el.appendChild(btn);
+    }
+  }
+
+  function buildSafeHighlightedHTML(rawText, matchedTerms, missingTerms = []) {
+    if (!rawText) return '<span class="text-slate-400 italic">No content pasted yet.</span>';
+    let working = String(rawText).replace(/\u0000/g, '');
+    const termsToMark = [
+      ...matchedTerms.map(t => ({ term: t.term, cls: 'bg-emerald-100 text-emerald-900 font-bold px-1 rounded' })),
+      ...missingTerms.map(t => ({ term: t.term, cls: 'bg-rose-100 text-rose-900 font-bold px-1 rounded underline decoration-rose-400' }))
+    ].sort((a, b) => b.term.length - a.term.length);
+
+    const tokens = [];
+    for (const item of termsToMark) {
+      const rx = buildTermRegex(item.term);
+      working = working.replace(rx, (full, captured) => {
+        const idx = tokens.length;
+        tokens.push(`<mark class="${item.cls}">${escapeHTML(captured)}</mark>`);
+        return full.slice(0, full.length - captured.length) + `\u0000ETIS${idx}\u0000`;
+      });
+    }
+    return escapeHTML(working).replace(/\u0000ETIS(\d+)\u0000/g, (_, i) => tokens[Number(i)] || '');
+  }
+
+  function renderAnalysisResults(jdText, cvText) {
+    if (!jdText.trim()) return;
+    const intel = extractJDIntelligence(jdText);
+
+    renderChipList('m1-hard-skills', intel.hardSkills, 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100');
+    renderChipList('m1-soft-skills', intel.softSkills, 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100');
+    renderChipList('m1-action-verbs', intel.actionVerbs, 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100');
+    renderChipList('m1-critical-phrases', intel.criticalPhrases, 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100');
+
+    const totalExtracted = intel.hardSkills.length + intel.softSkills.length + intel.actionVerbs.length + intel.criticalPhrases.length;
+    const m1Counts = document.getElementById('m1-counts');
+    if (m1Counts) m1Counts.textContent = `${totalExtracted} Signals Extracted`;
+
+    const effectiveCV = (cvText || '').trim() || composeBuilderPlainText();
+    if (!effectiveCV.trim()) return;
+
+    const result = scoreCVAgainstJD(jdText, effectiveCV);
+    lastAnalysis = result;
+
+    const circle = document.getElementById('ats-score-circle');
+    const valEl = document.getElementById('ats-score-value');
+    const lblEl = document.getElementById('ats-score-label');
+    const livePill = document.getElementById('live-score-pill');
+
+    const circumference = 326.72;
+    const offset = circumference - (result.score / 100) * circumference;
+    const strokeColor = result.score >= 75 ? '#10b981' : result.score >= 50 ? '#f59e0b' : '#ef4444';
+    const labelText = result.score >= 75 ? 'Strong ATS Match' : result.score >= 50 ? 'Moderate Match' : 'Needs Tailoring';
+
+    if (circle) {
+      circle.style.strokeDashoffset = String(offset);
+      circle.style.stroke = strokeColor;
+    }
+    if (valEl) valEl.textContent = `${result.score}%`;
+    if (lblEl) lblEl.textContent = labelText;
+    if (livePill) {
+      livePill.textContent = `Live Score: ${result.score}%`;
+      livePill.className = `px-2.5 py-0.5 rounded-full text-xs font-mono font-bold border ${
+        result.score >= 75 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+      }`;
+    }
+
+    const breakdownEl = document.getElementById('ats-breakdown');
+    if (breakdownEl) {
+      breakdownEl.innerHTML = result.pillars.map(p => `
+        <div class="space-y-1">
+          <div class="flex justify-between font-semibold text-slate-700">
+            <span>${escapeHTML(p.label)}</span>
+            <span class="font-mono">${p.pct}%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${p.color} rounded-full transition-all duration-500" style="width:${p.pct}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const auditEl = document.getElementById('ats-audit-list');
+    if (auditEl) {
+      auditEl.innerHTML = result.auditChecks.map(c => `
+        <li class="flex items-start gap-2">
+          <span class="font-bold ${c.ok ? 'text-emerald-600' : 'text-rose-600'}">${c.ok ? '✓' : '✕'}</span>
+          <span class="${c.ok ? 'text-slate-700' : 'text-rose-700 font-medium'}">${escapeHTML(c.text)}</span>
+        </li>
+      `).join('');
+    }
+
+    document.getElementById('m2-matched-count').textContent = `${result.matched.length} matched`;
+    document.getElementById('m2-missing-count').textContent = `${result.missing.length} missing`;
+
+    renderChipList('m2-matched-chips', result.matched, 'bg-emerald-50 text-emerald-800 border-emerald-200');
+    renderChipList('m2-missing-chips', result.missing, 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100 cursor-pointer', 'open-kw-modal');
+
+    const jdHl = document.getElementById('m2-jd-highlight');
+    const cvHl = document.getElementById('m2-cv-highlight');
+    if (jdHl) jdHl.innerHTML = buildSafeHighlightedHTML(jdText, result.matched, result.missing);
+    if (cvHl) cvHl.innerHTML = buildSafeHighlightedHTML(effectiveCV, result.matched, []);
+  }
+
+  function renderBuilderInputs() {
+    const b = state.builder;
+    document.getElementById('b-name').value = b.name || '';
+    document.getElementById('b-title').value = b.title || '';
+    document.getElementById('b-contact').value = b.contact || '';
+    document.getElementById('b-summary').value = b.summary || '';
+    document.getElementById('b-skills').value = b.skills || '';
+    document.getElementById('b-education').value = b.education || '';
+
+    renderSkillsChips();
+    renderExperienceEditor();
+    renderResumePreviews();
+  }
+
+  function renderSkillsChips() {
+    const container = document.getElementById('b-skills-chips');
+    if (!container) return;
+    const skills = (state.builder.skills || '').split(',').map(s => s.trim()).filter(Boolean);
+    container.innerHTML = '';
+    skills.forEach((sk, idx) => {
+      const chip = document.createElement('span');
+      chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700';
+      chip.innerHTML = `${escapeHTML(sk)} <button type="button" data-action="remove-skill" data-index="${idx}" class="text-slate-400 hover:text-rose-600 font-bold">×</button>`;
+      container.appendChild(chip);
+    });
+  }
+
+  function renderExperienceEditor() {
+    const container = document.getElementById('b-experience-list');
+    if (!container) return;
+    container.innerHTML = '';
+    (state.builder.experience || []).forEach((exp, rIdx) => {
+      const card = document.createElement('div');
+      card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3';
+      const bulletsHtml = (exp.bullets || []).map((bul, bIdx) => `
+        <div class="flex items-start gap-2">
+          <textarea data-exp-role="${rIdx}" data-exp-bullet="${bIdx}" rows="2" class="exp-bullet-input flex-1 p-2 rounded-lg border border-slate-300 bg-white text-xs leading-relaxed focus:ring-2 focus:ring-emerald-500 outline-none">${escapeHTML(bul)}</textarea>
+          <div class="flex flex-col gap-1">
+            <button type="button" data-action="ai-upgrade-bullet" data-role-idx="${rIdx}" data-bullet-idx="${bIdx}" class="px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold" title="AI Upgrade to STAR Metric">✨ AI</button>
+            <button type="button" data-action="remove-bullet" data-role-idx="${rIdx}" data-bullet-idx="${bIdx}" class="px-2 py-1 rounded-md bg-white border border-slate-200 hover:text-rose-600 text-[10px] font-bold">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      card.innerHTML = `
+        <div class="grid sm:grid-cols-3 gap-2">
+          <input type="text" data-exp-field="role" data-role-idx="${rIdx}" value="${escapeHTML(exp.role)}" placeholder="Job Title" class="exp-meta-input px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold" />
+          <input type="text" data-exp-field="company" data-role-idx="${rIdx}" value="${escapeHTML(exp.company)}" placeholder="Company" class="exp-meta-input px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+          <div class="flex gap-1">
+            <input type="text" data-exp-field="dates" data-role-idx="${rIdx}" value="${escapeHTML(exp.dates)}" placeholder="2022 - Present" class="exp-meta-input flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            <button type="button" data-action="remove-exp-role" data-role-idx="${rIdx}" class="px-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-rose-600 text-xs font-bold" title="Delete Role">🗑</button>
+          </div>
+        </div>
+        <div class="space-y-2">${bulletsHtml}</div>
+        <button type="button" data-action="add-bullet" data-role-idx="${rIdx}" class="text-[11px] font-bold text-emerald-700 hover:underline">+ Add Achievement Bullet</button>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function renderResumeHTML() {
+    const b = state.builder;
+    const expHtml = (b.experience || []).filter(e => e.role || e.company || (e.bullets || []).some(Boolean)).map(e => `
+      <div class="ats-exp-item mb-3">
+        <div class="flex justify-between items-baseline font-bold text-slate-900">
+          <span>${escapeHTML(e.role || 'Role Title')}${e.company ? ` — ${escapeHTML(e.company)}` : ''}</span>
+          <span class="font-normal text-[10px] text-slate-600">${escapeHTML(e.dates)}</span>
+        </div>
+        <ul class="list-disc pl-4 mt-1 space-y-0.5 text-slate-800">
+          ${(e.bullets || []).filter(Boolean).map(bul => `<li>${escapeHTML(bul)}</li>`).join('')}
+        </ul>
+      </div>
+    `).join('');
+
+    const eduLines = (b.education || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+    return `
+      <div class="space-y-3">
+        <div class="text-center border-b border-slate-300 pb-2.5">
+          <h1 class="text-xl font-bold text-slate-950 tracking-tight">${escapeHTML(b.name || 'Your Full Name')}</h1>
+          ${b.title ? `<div class="text-xs font-semibold text-slate-700 mt-0.5">${escapeHTML(b.title)}</div>` : ''}
+          ${b.contact ? `<div class="text-[10.5px] text-slate-600 mt-1">${escapeHTML(b.contact)}</div>` : ''}
+        </div>
+        ${b.summary ? `<div><h2 class="text-[11px] font-bold uppercase tracking-wider border-b border-slate-300 pb-0.5 mb-1">Professional Summary</h2><p class="text-slate-800">${escapeHTML(b.summary)}</p></div>` : ''}
+        ${b.skills ? `<div><h2 class="text-[11px] font-bold uppercase tracking-wider border-b border-slate-300 pb-0.5 mb-1">Core Skills</h2><p class="text-slate-800">${escapeHTML(b.skills)}</p></div>` : ''}
+        ${expHtml ? `<div><h2 class="text-[11px] font-bold uppercase tracking-wider border-b border-slate-300 pb-0.5 mb-1.5">Work Experience</h2>${expHtml}</div>` : ''}
+        ${eduLines.length ? `<div><h2 class="text-[11px] font-bold uppercase tracking-wider border-b border-slate-300 pb-0.5 mb-1">Education &amp; Certifications</h2><ul class="list-disc pl-4 space-y-0.5">${eduLines.map(l => `<li>${escapeHTML(l)}</li>`).join('')}</ul></div>` : ''}
+      </div>
+    `;
+  }
+
+  function renderResumePreviews() {
+    const html = renderResumeHTML();
+    const screen = document.getElementById('ats-screen-preview');
+    const printSheet = document.getElementById('ats-print-sheet');
+    if (screen) screen.innerHTML = html;
+    if (printSheet) printSheet.innerHTML = html;
+  }
+
+  function syncLiveScoreFromBuilder() {
+    renderResumePreviews();
+    if (state.jdText.trim()) {
+      const builtText = composeBuilderPlainText();
+      renderAnalysisResults(state.jdText, builtText);
+    }
+  }
+
+  function renderSavedDrafts() {
+    const el = document.getElementById('saved-drafts-list');
+    if (!el) return;
+    if (!state.savedDrafts || state.savedDrafts.length === 0) {
+      el.innerHTML = '<p class="text-xs text-slate-400">No saved CV drafts yet. Click "Save Draft" in the AI Studio Builder.</p>';
+      return;
+    }
+    el.innerHTML = '';
+    state.savedDrafts.forEach((d, idx) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50';
+      row.innerHTML = `
+        <div>
+          <p class="font-bold text-slate-800">${escapeHTML(d.label)}</p>
+          <p class="text-[11px] text-slate-500">Saved ${escapeHTML(d.date)} • Score: ${Number(d.score) || 0}%</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" data-action="load-draft" data-draft-idx="${idx}" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">Load</button>
+          <button type="button" data-action="delete-draft" data-draft-idx="${idx}" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 font-bold text-[11px]">Delete</button>
+        </div>
+      `;
+      el.appendChild(row);
+    });
+  }
+
+
+
+/* ============================================================================
+     7. EVENT HANDLERS, FILE UPLOAD, PDF GATE & INITIALIZATION
+     ============================================================================ */
+  function updateWordCounters() {
+    const jdWords = tokenizeWords(state.jdText).length;
+    const cvWords = tokenizeWords(state.cvText).length;
+    const jdEl = document.getElementById('jd-stats');
+    const cvEl = document.getElementById('cv-stats');
+    if (jdEl) jdEl.textContent = `${jdWords} words`;
+    if (cvEl) cvEl.textContent = `${cvWords} words`;
+  }
+
+  function triggerFullAnalysis(consumeQuota = true) {
+    const jd = document.getElementById('jd-input').value.trim();
+    const cv = document.getElementById('cv-input').value.trim();
+    if (!jd) {
+      showToast('Please paste a Job Description first.', 'warning');
+      return;
+    }
+    if (consumeQuota && !checkAccessGate('run an ATS analysis')) return;
+
+    state.jdText = jd;
+    state.cvText = cv;
+    if (cv) autoParseCVText(cv);
+    if (consumeQuota) consumeTrial('Analysis complete');
+    state.sessionAnalyzed = true;
+    saveState();
+
+    switchMode(cv ? 2 : 1);
+    renderBuilderInputs();
+    renderAnalysisResults(jd, cv);
+  }
+
+  document.addEventListener('click', async (e) => {
+    const target = e.target.closest('[data-action]');
+    if (!target) return;
+    const action = target.dataset.action;
+
+    switch (action) {
+      case 'nav':
+        switchView(target.dataset.view);
+        break;
+      case 'toggle-mobile-menu':
+        document.getElementById('mobile-drawer')?.classList.toggle('hidden');
+        break;
+      case 'set-currency':
+        state.currency = target.dataset.currency === 'USD' ? 'USD' : 'NGN';
+        saveState();
+        updatePaywallPricingUI();
+        break;
+      case 'start-free-studio':
+        switchView('studio');
+        break;
+      case 'load-demo-and-go': {
+        const p = SAMPLE_PRESETS.product;
+        state.jdText = p.jd;
+        state.cvText = p.cv;
+        state.sector = p.sector;
+        document.getElementById('jd-input').value = p.jd;
+        document.getElementById('cv-input').value = p.cv;
+        document.getElementById('sector-select').value = p.sector;
+        updateWordCounters();
+        switchView('studio');
+        triggerFullAnalysis(false);
+        showToast('Sample JD & CV loaded (free preview)!', 'success');
+        break;
+      }
+      case 'switch-mode':
+        switchMode(target.dataset.mode);
+        break;
+      case 'clear-inputs':
+        state.jdText = '';
+        state.cvText = '';
+        document.getElementById('jd-input').value = '';
+        document.getElementById('cv-input').value = '';
+        updateWordCounters();
+        saveState();
+        showToast('Inputs cleared.', 'info');
+        break;
+      case 'auto-parse-cv': {
+        const cv = document.getElementById('cv-input').value.trim();
+        if (!cv) { showToast('Paste your CV text first.', 'warning'); break; }
+        state.cvText = cv;
+        autoParseCVText(cv);
+        saveState();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        showToast('CV parsed into structured builder!', 'success');
+        break;
+      }
+      case 'run-analysis':
+        triggerFullAnalysis(true);
+        break;
+      case 'copy-chip':
+        navigator.clipboard?.writeText(target.dataset.term || '');
+        showToast(`Copied "${target.dataset.term}"`, 'success');
+        break;
+      case 'open-kw-modal':
+        state.selectedMissingKeyword = target.dataset.term || '';
+        document.getElementById('kw-modal-term').textContent = state.selectedMissingKeyword;
+        openModal('keyword-ai-modal');
+        break;
+      case 'kw-insert-skills': {
+        const kw = state.selectedMissingKeyword;
+        const cur = state.builder.skills.split(',').map(s => s.trim()).filter(Boolean);
+        if (!cur.some(s => s.toLowerCase() === kw.toLowerCase())) cur.push(kw);
+        state.builder.skills = cur.join(', ');
+        saveState();
+        closeAllModals();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        showToast(`Added "${kw}" to Core Skills!`, 'success');
+        break;
+      }
+      case 'kw-weave-summary': {
+        if (!checkAccessGate('use AI Summary Weaving')) break;
+        const kw = state.selectedMissingKeyword;
+        state.builder.summary = await runAITailorAction('weave-keyword', { keyword: kw });
+        saveState();
+        closeAllModals();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        showToast(`AI wove "${kw}" into your Summary!`, 'success');
+        break;
+      }
+      case 'kw-inject-bullet': {
+        if (!checkAccessGate('generate an AI STAR bullet')) break;
+        const kw = state.selectedMissingKeyword;
+        const bullet = await runAITailorAction('star-bullet', { keyword: kw });
+        if (!state.builder.experience.length) {
+          state.builder.experience.push({ role: state.builder.title || 'Key Experience', company: '', dates: '', bullets: [] });
+        }
+        state.builder.experience[0].bullets.push(bullet);
+        saveState();
+        closeAllModals();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        showToast(`AI added STAR bullet with "${kw}"!`, 'success');
+        break;
+      }
+      case 'ai-tailor-summary':
+        if (!checkAccessGate('AI-tailor your summary')) break;
+        if (!state.jdText.trim()) { showToast('Paste a Job Description first.', 'warning'); break; }
+        state.builder.summary = await runAITailorAction('summary');
+        saveState();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        showToast('AI tailored your Summary to the JD!', 'success');
+        break;
+      case 'ai-sync-top-skills': {
+        if (!lastAnalysis || !lastAnalysis.missing.length) { showToast('Run a CV match scan first.', 'info'); break; }
+        const toAdd = lastAnalysis.missing.filter(m => m.type === 'hard' || m.type === 'phrase').slice(0, 5).map(m => m.term);
+        const cur = state.builder.skills.split(',').map(s => s.trim()).filter(Boolean);
+        for (const t of toAdd) {
+          if (!cur.some(s => s.toLowerCase() === t.toLowerCase())) cur.push(t);
+        }
+        state.builder.skills = cur.join(', ');
+        saveState();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        showToast(`Added ${toAdd.length} missing JD skills!`, 'success');
+        break;
+      }
+      case 'ai-upgrade-bullet': {
+        if (!checkAccessGate('AI-upgrade experience bullets')) break;
+        const rIdx = Number(target.dataset.roleIdx);
+        const bIdx = Number(target.dataset.bulletIdx);
+        const curBullet = state.builder.experience[rIdx]?.bullets[bIdx] || '';
+        state.builder.experience[rIdx].bullets[bIdx] = await runAITailorAction('upgrade-bullet', { bullet: curBullet });
+        saveState();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        showToast('Bullet upgraded with STAR impact!', 'success');
+        break;
+      }
+      case 'remove-skill': {
+        const idx = Number(target.dataset.index);
+        const arr = state.builder.skills.split(',').map(s => s.trim()).filter(Boolean);
+        arr.splice(idx, 1);
+        state.builder.skills = arr.join(', ');
+        saveState();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        break;
+      }
+      case 'add-experience-role':
+        state.builder.experience.push({ role: '', company: '', dates: '', bullets: [''] });
+        saveState();
+        renderBuilderInputs();
+        break;
+      case 'remove-exp-role':
+        state.builder.experience.splice(Number(target.dataset.roleIdx), 1);
+        saveState();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        break;
+      case 'add-bullet':
+        state.builder.experience[Number(target.dataset.roleIdx)].bullets.push('');
+        saveState();
+        renderBuilderInputs();
+        break;
+      case 'remove-bullet':
+        state.builder.experience[Number(target.dataset.roleIdx)].bullets.splice(Number(target.dataset.bulletIdx), 1);
+        saveState();
+        renderBuilderInputs();
+        syncLiveScoreFromBuilder();
+        break;
+      case 'copy-cv-text':
+        navigator.clipboard?.writeText(composeBuilderPlainText());
+        showToast('Clean tailored CV copied to clipboard!', 'success');
+        break;
+      case 'save-cv-version':
+        state.savedDrafts.unshift({
+          label: `${state.builder.title || 'Tailored CV'} — ${state.builder.name || 'Draft'}`,
+          date: new Date().toLocaleDateString(),
+          score: lastAnalysis ? lastAnalysis.score : 0,
+          builder: structuredClone(state.builder),
+          jdText: state.jdText
+        });
+        state.savedDrafts = state.savedDrafts.slice(0, 10);
+        saveState();
+        renderSavedDrafts();
+        showToast('Draft saved to your Account!', 'success');
+        break;
+      case 'load-draft': {
+        const d = state.savedDrafts[Number(target.dataset.draftIdx)];
+        if (d) {
+          state.builder = structuredClone(d.builder);
+          state.jdText = d.jdText || state.jdText;
+          document.getElementById('jd-input').value = state.jdText;
+          saveState();
+          renderBuilderInputs();
+          switchView('studio');
+          syncLiveScoreFromBuilder();
+          showToast('Draft loaded!', 'success');
+        }
+        break;
+      }
+      case 'delete-draft':
+        state.savedDrafts.splice(Number(target.dataset.draftIdx), 1);
+        saveState();
+        renderSavedDrafts();
+        break;
+      case 'export-pdf':
+        if (!state.isPro && state.trialsUsed >= ETIS_CONFIG.maxFreeTrials) {
+          openModal('paywall-modal');
+          break;
+        }
+        if (!state.isPro && state.trialsUsed >= ETIS_CONFIG.guestTrialLimitBeforeAuth && !state.user) {
+          openModal('auth-modal');
+          break;
+        }
+        renderResumePreviews();
+        window.print();
+        break;
+      case 'open-auth':
+        openModal('auth-modal');
+        break;
+      case 'open-paywall':
+        openModal('paywall-modal');
+        break;
+      case 'close-modals':
+        closeAllModals();
+        break;
+      case 'google-signin':
+        signInUser('Google Member', 'user.google@etiscraft.app', 'Google');
+        break;
+      case 'sign-out':
+        signOutUser();
+        break;
+      case 'pay-paystack':
+        launchPaystackCheckout();
+        break;
+      case 'verify-unlock-code': {
+        const code = (document.getElementById('unlock-code-input')?.value || '').trim().toUpperCase();
+        if (!code) { showToast('Enter a receipt reference or access code.', 'warning'); break; }
+        if (ETIS_CONFIG.demoUnlockCodes.includes(code) || (ETIS_CONFIG.verifyEndpoint && await verifyPaymentWithServer(code, 'selar'))) {
+          activateProSubscription(code);
+        } else {
+          showToast('Invalid code. Use ETIS-PRO-2026 in demo mode or verify via backend.', 'error');
+        }
+        break;
+      }
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'jd-input') {
+      state.jdText = t.value;
+      updateWordCounters();
+      saveState();
+    } else if (t.id === 'cv-input') {
+      state.cvText = t.value;
+      updateWordCounters();
+      saveState();
+    } else if (t.classList.contains('builder-field')) {
+      state.builder.name = document.getElementById('b-name').value;
+      state.builder.title = document.getElementById('b-title').value;
+      state.builder.contact = document.getElementById('b-contact').value;
+      state.builder.summary = document.getElementById('b-summary').value;
+      state.builder.skills = document.getElementById('b-skills').value;
+      state.builder.education = document.getElementById('b-education').value;
+      if (t.id === 'b-skills') renderSkillsChips();
+      saveState();
+      syncLiveScoreFromBuilder();
+    } else if (t.classList.contains('exp-meta-input')) {
+      const idx = Number(t.dataset.roleIdx);
+      const field = t.dataset.expField;
+      if (state.builder.experience[idx]) {
+        state.builder.experience[idx][field] = t.value;
+        saveState();
+        syncLiveScoreFromBuilder();
+      }
+    } else if (t.classList.contains('exp-bullet-input')) {
+      const rIdx = Number(t.dataset.expRole);
+      const bIdx = Number(t.dataset.expBullet);
+      if (state.builder.experience[rIdx]) {
+        state.builder.experience[rIdx].bullets[bIdx] = t.value;
+        saveState();
+        syncLiveScoreFromBuilder();
+      }
+    }
+  });
+
+  document.getElementById('sector-select')?.addEventListener('change', (e) => {
+    state.sector = e.target.value || 'all';
+    saveState();
+  });
+
+  document.getElementById('preset-select')?.addEventListener('change', (e) => {
+    const key = e.target.value;
+    if (!key || !SAMPLE_PRESETS[key]) return;
+    const p = SAMPLE_PRESETS[key];
+    state.jdText = p.jd;
+    state.cvText = p.cv;
+    state.sector = p.sector;
+    document.getElementById('jd-input').value = p.jd;
+    document.getElementById('cv-input').value = p.cv;
+    document.getElementById('sector-select').value = p.sector;
+    updateWordCounters();
+    triggerFullAnalysis(false);
+    e.target.value = '';
+    showToast('Sample preset loaded!', 'success');
+  });
+
+  document.getElementById('cv-file-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    document.getElementById('cv-input').value = text;
+    state.cvText = text;
+    updateWordCounters();
+    autoParseCVText(text);
+    saveState();
+    renderBuilderInputs();
+    showToast(`Loaded "${file.name}"`, 'success');
+  });
+
+  document.getElementById('email-auth-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('auth-name').value;
+    const email = document.getElementById('auth-email').value;
+    if (!email) return;
+    signInUser(name, email, 'Email');
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const fy = document.getElementById('footer-year');
+    if (fy) fy.textContent = String(new Date().getFullYear());
+
+    document.getElementById('jd-input').value = state.jdText || '';
+    document.getElementById('cv-input').value = state.cvText || '';
+    document.getElementById('sector-select').value = state.sector || 'all';
+    updateWordCounters();
+    renderBuilderInputs();
+    renderHeaderAndAccount();
+    switchMode(state.mode || 1);
+    switchView(state.view || 'home');
+    if (state.jdText) renderAnalysisResults(state.jdText, state.cvText);
+  });
+})();
+</script>
+</body>
+</html>
